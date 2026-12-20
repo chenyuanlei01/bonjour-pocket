@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Bonjour">
+<meta name="theme-color" content="#f5f6fa" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#101115" media="(prefers-color-scheme:dark)">
+<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src blob: data:; base-uri 'none'; form-action 'none'; object-src 'none'"><title>Bonjour · 每日法语</title>
+<link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png"><link rel="manifest" href="app.webmanifest">
+<link rel="stylesheet" href="app.css"></head>
+<body class="locked"><section id="gate">
+ <img src="icon.png" width="76" height="76" alt="">
+ <h1>Bonjour</h1>
+ <p id="notice" role="status">正在打开…</p>
+ <form hidden id="unlock">
+  <input type="password" id="pass" aria-label="访问密钥" placeholder="粘贴访问密钥或专属链接" autocomplete="off" spellcheck="false" required>
+  <button class="primary wide" type="submit">解锁</button>
+ </form>
+ <div hidden id="install">
+  <button class="primary wide" id="copyKey">复制密钥</button>
+  <button class="textlink" id="skip">直接开始学习</button>
+ </div>
+</section>
+<header id="top"></header><main id="view"></main><nav id="tabs"></nav><aside id="player"></aside><dialog id="sheet"></dialog><div id="toast" role="status"></div>
+<audio id="audio" preload="none" playsinline></audio>
+<script src="gate.js"></script>
+</body></html>
