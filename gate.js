@@ -17,25 +17,90 @@ function savedAccess(value){
   }
  })
 }
+const inFlight=new Map()
+async function requestPart(name,range){
+ for(let attempt=0;;attempt++){
+  const controller=new AbortController()
+  const timer=setTimeout(()=>controller.abort(),45000)
+  try{
+   const res=await fetch(name,{signal:controller.signal,headers:range?{Range:range}:{}})
+   if(res.redirected||!(res.status===200||range&&res.status===206))throw Error('network')
+   const data=new Uint8Array(await res.arrayBuffer())
+   if(!data.length)throw Error('empty')
+   return {data,partial:res.status===206,contentRange:res.headers.get('content-range')}
+  }catch(err){
+   if(attempt===3||!navigator.onLine)throw err
+   await new Promise(ok=>setTimeout(ok,500*2**attempt))
+  }finally{clearTimeout(timer)}
+ }
+}
+async function downloadFile(name,store){
+ if(!/^[1-8]\.bin$/.test(name))return (await requestPart(name)).data
+ const size=384*1024
+ const key=i=>name+'?part='+i
+ const part=async(i,total)=>{
+  const cached=await store?.match(key(i))
+  if(cached)return {data:new Uint8Array(await cached.arrayBuffer()),total:Number(cached.headers.get('x-length'))}
+  const start=i*size,end=total?Math.min(start+size,total)-1:size-1
+  const {data,partial,contentRange}=await requestPart(name,'bytes='+start+'-'+end)
+  if(!partial)return {full:true,data}
+  const info=/^bytes (\d+)-(\d+)\/(\d+)$/.exec(contentRange)
+  if(!info||+info[1]!==start||+info[2]!==start+data.length-1||+info[3]>32e6)throw Error('invalid range')
+  await store?.put(key(i),new Response(data,{headers:{'x-length':info[3]}})).catch(()=>{})
+  return {data,total:+info[3]}
+ }
+ const first=await part(0)
+ if(first.full)return first.data
+ const total=first.total,bytes=new Uint8Array(total),count=Math.ceil(total/size)
+ bytes.set(first.data)
+ let next=1,done=first.data.length,full=false
+ function progress(){
+  const line=document.querySelector('.playname small')
+  if(line&&line.textContent.startsWith('正在加载')&&window.activeDownload===name)
+    line.textContent='正在加载 '+Math.round(100*done/total)+'%'
+ }
+ progress()
+ async function worker(){
+  while(next<count&&!full){
+   const i=next++,chunk=await part(i,total)
+   if(chunk.full){full=true;bytes.set(chunk.data);return}
+   if(chunk.total!==total)throw Error('changed size')
+   bytes.set(chunk.data,i*size)
+   done+=chunk.data.length
+   progress()
+  }
+ }
+ await Promise.all([worker(),worker(),worker()])
+ return bytes
+}
+async function clearParts(name,store,length){
+ if(!store||!/^[1-8]\.bin$/.test(name))return
+ await Promise.all(Array.from({length:Math.ceil(length/(384*1024))},(_,i)=>store.delete(name+'?part='+i).catch(()=>{})))
+}
 async function loadSealed(name,required=false){
  const store=name==='start.bin'?null:await caches.open(mediaCache).catch(()=>null)
  const hit=await store?.match(name)
- const res=hit||await fetch(name)
- if(res.status!==200||res.redirected)throw Error('network')
- const bytes=new Uint8Array(await res.arrayBuffer())
+ let bytes
+ if(hit)bytes=new Uint8Array(await hit.arrayBuffer())
+ else {
+  if(!inFlight.has(name))inFlight.set(name,downloadFile(name,store).finally(()=>inFlight.delete(name)))
+  bytes=await inFlight.get(name)
+ }
  let plain
  try{
   plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12),additionalData:new TextEncoder().encode(name)},sessionKey,bytes.subarray(12))
  }catch(err){
   if(hit)await store.delete(name)
+  else await clearParts(name,store,bytes.length)
   throw err
  }
  if(store&&!hit){
-  try{await store.put(name,new Response(bytes))}catch(err){if(required)throw err}
+  try{await store.put(name,new Response(bytes));await clearParts(name,store,bytes.length)}catch(err){if(required)throw err}
  }else if(required&&!store)throw Error('storage')
  return plain
 }
 async function openMedia(n){
+ window.activeDownload=n+'.bin'
  return new Response(await loadSealed(n+'.bin'),{headers:{'content-type':'audio/mpeg'}})
 }
 const sheets=new Map()

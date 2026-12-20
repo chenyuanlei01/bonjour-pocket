@@ -1,4 +1,4 @@
-const prefix='bonjour-pocket-shell-',shell=prefix+'d8879938884a40a6'
+const prefix='bonjour-pocket-shell-',shell=prefix+'d8879938884a40a6-r2'
 const files=['./','index.html','app.css','gate.js','app.webmanifest','paris.svg','icon.png','start.bin']
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const store=await caches.open(shell)
