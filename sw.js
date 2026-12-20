@@ -1,5 +1,5 @@
-const prefix='bonjour-pocket-shell-',shell=prefix+'d8879938884a40a6-r2'
-const files=['./','index.html','app.css','gate.js','app.webmanifest','paris.svg','icon.png','start.bin']
+const prefix='bonjour-pocket-shell-',shell=prefix+'2-99f6aefa9f0421'
+const files=['./','index.html','app.css','gate2.js','app.webmanifest','paris.svg','icon.png','core2.bin']
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const store=await caches.open(shell)
  await store.addAll(files.map(name=>new Request(new URL(name,self.registration.scope),{cache:'reload'})))
